@@ -1,0 +1,60 @@
+{
+  "name": "kod-cuda",
+  "version": "1.1.0",
+  "description": "Compare local source code on Windows, identify similar blocks and inspect the line ranges before refactoring.",
+  "author": {
+    "name": "JSPD Tech",
+    "url": "https://jspdtech.cz/"
+  },
+  "homepage": "https://jspdtech.cz/",
+  "repository": "https://github.com/Semiczek/kod-cuda",
+  "license": "LicenseRef-Diriqo-Attribution-1.0",
+  "keywords": [
+    "code-similarity",
+    "windows",
+    "cuda",
+    "refactoring",
+    "csharp",
+    "duplicate-code"
+  ],
+  "skills": "./skills/",
+  "requires_local_executor": true,
+  "interface": {
+    "displayName": "KodCUDA",
+    "shortDescription": "Find duplicate code locally",
+    "longDescription": "Review similar code across a Windows project or compare two files or folders. KodCUDA returns similarity scores, paths and line ranges for human review. The scanner runs locally on Windows x64 with .NET Framework 4.8. It uses the CPU on battery and can use NVIDIA CUDA for large comparisons on AC. It reads supported source files and optionally caches derived features. It cannot prove that two blocks behave identically.",
+    "developerName": "JSPD Tech",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Find similar code",
+      "Compare source folders",
+      "Identify repeated blocks by file and line"
+    ],
+    "websiteURL": "https://jspdtech.cz/",
+    "supportURL": "https://github.com/Semiczek/kod-cuda/issues",
+    "privacyPolicyURL": "https://github.com/Semiczek/kod-cuda/blob/main/PRIVACY.md",
+    "termsOfServiceURL": "https://github.com/Semiczek/kod-cuda/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Find similar code in this project and explain the strongest matches.",
+      "Compare the two source folders I selected.",
+      "Najdi podobné bloky kódu a ověř, zda má smysl je sloučit."
+    ],
+    "brandColor": "#006C62",
+    "brandColorDark": "#5CE2BC",
+    "composerIcon": "./assets/mark.svg",
+    "logo": "./assets/mark.svg"
+  },
+  "extensions": {
+    "com.openai": {
+      "publication": {
+        "release_notes": "First public version. Local CPU and CUDA comparison, file preparation cache, Czech and English support.",
+        "translations": {
+          "cs-CZ": {
+            "subtitle": "Najdi podobný kód lokálně",
+            "description": "Prohledej projekt ve Windows nebo porovnej dva soubory či složky. KodCUDA vrací podobnost, názvy souborů a čísla řádků ke kontrole. Potřebuje Windows x64 a .NET Framework 4.8. Na baterii v automatickém režimu používá CPU, při napájení ze sítě může pro velké porovnání využít NVIDIA CUDA. Umožňuje ukládat odvozená data do místní mezipaměti. Podobnost kódu nezaručuje stejnou funkci."
+          }
+        }
+      }
+    }
+  }
+}

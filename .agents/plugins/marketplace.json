@@ -1,0 +1,20 @@
+{
+  "name": "jspdtech",
+  "interface": {
+    "displayName": "JSPD Tech"
+  },
+  "plugins": [
+    {
+      "name": "kod-cuda",
+      "source": {
+        "source": "local",
+        "path": "./plugins/kod-cuda"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

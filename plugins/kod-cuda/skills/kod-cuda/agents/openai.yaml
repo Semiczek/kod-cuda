@@ -1,0 +1,6 @@
+interface:
+  display_name: "KodCUDA"
+  short_description: "Compare local source code on CPU or NVIDIA CUDA"
+  default_prompt: "Use $kod-cuda to find similar code in this project and review the strongest matches."
+policy:
+  allow_implicit_invocation: true

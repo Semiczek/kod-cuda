@@ -1,0 +1,75 @@
+.version 7.0
+.target sm_75
+.address_size 64
+
+// One thread compares two windows. Column-major layout makes loads from
+// adjacent j values contiguous. A batch contains at most 256 rows.
+.visible .entry pairs(
+    .param .u64 vectors,
+    .param .u64 winners,
+    .param .u32 count,
+    .param .u32 row_start,
+    .param .u32 cutoff
+) {
+    .reg .pred %p;
+    .reg .u32 %r<24>;
+    .reg .u64 %d<12>;
+    ld.param.u32 %r0,[count];
+    ld.param.u32 %r1,[row_start];
+    mov.u32 %r2,%ctaid.y;
+    add.u32 %r1,%r1,%r2;
+    mov.u32 %r3,%ctaid.x;
+    mov.u32 %r4,%ntid.x;
+    mov.u32 %r5,%tid.x;
+    mad.lo.u32 %r6,%r3,%r4,%r5;
+    setp.ge.u32 %p,%r6,%r0;
+    @%p bra DONE;
+
+    ld.param.u64 %d0,[vectors];
+    mul.wide.u32 %d1,%r1,4;
+    mul.wide.u32 %d2,%r6,4;
+    mul.wide.u32 %d3,%r0,4;
+    add.u64 %d4,%d0,%d1;
+    add.u64 %d5,%d0,%d2;
+    // Column 0 is the first non-overlapping candidate for i.
+    ld.global.u32 %r7,[%d4];
+    setp.lt.u32 %p,%r6,%r7;
+    @%p bra DONE;
+    add.u64 %d4,%d4,%d3;
+    add.u64 %d5,%d5,%d3;
+    // Column 1 holds the bit counts. All signatures are non-empty.
+    ld.global.u32 %r8,[%d4];
+    ld.global.u32 %r9,[%d5];
+    add.u32 %r10,%r8,%r9;
+    mov.u32 %r11,0;
+    mov.u32 %r12,32;
+NEXT:
+    add.u64 %d4,%d4,%d3;
+    add.u64 %d5,%d5,%d3;
+    ld.global.u32 %r13,[%d4];
+    ld.global.u32 %r14,[%d5];
+    and.b32 %r15,%r13,%r14;
+    popc.b32 %r16,%r15;
+    add.u32 %r11,%r11,%r16;
+    sub.u32 %r12,%r12,1;
+    setp.ne.u32 %p,%r12,0;
+    @%p bra NEXT;
+
+    mul.lo.u32 %r17,%r11,20000;
+    div.u32 %r18,%r17,%r10;
+    ld.param.u32 %r19,[cutoff];
+    setp.lt.u32 %p,%r18,%r19;
+    @%p bra DONE;
+    // Keep four candidates per row, deterministic tie break on the lower j.
+    shl.b32 %r18,%r18,16;
+    sub.u32 %r20,65535,%r6;
+    or.b32 %r18,%r18,%r20;
+    and.b32 %r21,%r6,3;
+    mad.lo.u32 %r22,%r1,4,%r21;
+    ld.param.u64 %d6,[winners];
+    mul.wide.u32 %d7,%r22,4;
+    add.u64 %d8,%d6,%d7;
+    atom.global.max.u32 %r23,[%d8],%r18;
+DONE:
+    ret;
+}
