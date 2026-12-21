@@ -117,7 +117,7 @@ Příklad    KodCUDA.exe .\src --engine cuda --verify --json";
             var time = Stopwatch.StartNew();
             using (var cache = new SourceCache(useCache,cacheDir)) {
                 var input = new Sources(cache);
-                string left = input.Read(first,true), right = null;
+                string left = input.Read(first,true,second), right = null;
                 int split = -1;
                 if (second != null) {
                     split = input.blocks.Count;

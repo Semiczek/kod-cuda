@@ -4,10 +4,12 @@ param(
     [switch]$Cuda
 )
 $ErrorActionPreference='Stop'
+$Scratch = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Scratch)
 if (Test-Path -LiteralPath $Scratch) {throw 'Use a new empty path.'}
 $dir = [System.IO.Directory]::CreateDirectory($Scratch).FullName
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 $created = [Collections.Generic.List[string]]::new()
+$script:checks = 0
 function Write-KodSample([string]$file, [string]$text) {
     $target = Join-Path $dir $file
     [System.IO.File]::WriteAllText($target, $text, $utf8)
@@ -21,8 +23,10 @@ function Invoke-KodFixture {
 }
 function Assert-Kod([bool]$value, [string]$message) {
     if (!$value) {throw $message}
+    $script:checks++
 }
 $deps = Join-Path $dir 'node_modules'
+$nested = Join-Path $dir 'sub'
 [void][System.IO.Directory]::CreateDirectory($deps)
 try {
     $text = (0..7 | ForEach-Object {"dst[$_] = values[$_] * $($_ + 12) + scale;"}) -join [Environment]::NewLine
@@ -47,6 +51,14 @@ try {
     Assert-Kod ($r.matches.Count -eq 0) 'High cutoff'
     $r = Invoke-KodFixture $first --against $dir --top 1
     Assert-Kod ($r.pairs -eq 2 -and $r.matches.Count -eq 1 -and $r.matches[0].right.file -eq 'same source.cs') 'File against its folder'
+    $r = Invoke-KodFixture $dir --against $first --top 1
+    Assert-Kod ($r.pairs -eq 2 -and $r.matches.Count -eq 1 -and $r.matches[0].left.file -eq 'same source.cs' -and $r.matches[0].right.file -eq 'first.cs') 'Folder against its file'
+    [void][System.IO.Directory]::CreateDirectory($nested)
+    $null = Write-KodSample 'sub\copy.cs' $text
+    $r = Invoke-KodFixture $dir --against ($nested + '\') --top 1
+    Assert-Kod ($r.pairs -eq 3 -and $r.matches[0].right.file -eq 'copy.cs') 'Parent against its subfolder'
+    $r = Invoke-KodFixture $nested --against $dir --top 1
+    Assert-Kod ($r.pairs -eq 3 -and $r.matches[0].left.file -eq 'copy.cs') 'Subfolder against its parent'
     $r = Invoke-KodFixture $empty
     Assert-Kod ($r.pairs -eq 0 -and $r.engine -eq 'none' -and $r.warning) 'Empty file'
     $bad = & $Exe $first --min 110 --json
@@ -63,10 +75,11 @@ try {
         $cross = Invoke-KodFixture $first --against $dir --engine cuda --verify --top 1
         Assert-Kod ($cross.verified -and $cross.matches[0].similarityPercent -eq 100) 'Cross comparison'
     }
-    Write-Output ("PASS  CPU + input filters + matching + limits + JSON. CUDA verified = " + $Cuda.IsPresent)
+    Write-Output ("PASS  $script:checks checks. CPU + input filters + matching + limits + JSON. CUDA verified = " + $Cuda.IsPresent)
 } finally {
     # Only the named files created in this test and empty test folders are removed.
     foreach ($file in $created) { [System.IO.File]::Delete($file) }
+    if ([System.IO.Directory]::Exists($nested)) { [System.IO.Directory]::Delete($nested, $false) }
     [System.IO.Directory]::Delete($deps, $false)
     [System.IO.Directory]::Delete($dir, $false)
 }

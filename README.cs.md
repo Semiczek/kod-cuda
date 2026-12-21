@@ -21,6 +21,8 @@ Plugin si při každém volání z [přiložených zdrojů](plugins/kod-cuda/ski
 
 Stáhni [ZIP se spustitelným programem](https://github.com/Semiczek/kod-cuda/releases/download/v1.1.0/KodCUDA-1.1.0-windows-x64.zip), rozbal ho a v jeho složce otevři PowerShell. Nahraď ukázkové cesty vlastními. Aplikace nemá digitální podpis. Vyžaduje Windows x64 a .NET Framework 4.8. Pro výpočet na CPU nepotřebuješ kartu NVIDIA.
 
+Stažený soubor můžeš před rozbalením ověřit příkazem `Get-FileHash .\KodCUDA-1.1.0-windows-x64.zip -Algorithm SHA256`. Výsledek porovnej s příslušným řádkem v [SHA256SUMS.txt](https://github.com/Semiczek/kod-cuda/releases/download/v1.1.0/SHA256SUMS.txt). Druhý řádek patří ZIPu se zdroji pluginu.
+
 ~~~powershell
 .\KodCUDA.exe --help --cs
 .\KodCUDA.exe C:\Projekty\Ukazka\src --top 10
@@ -76,7 +78,9 @@ U menších projektů může spuštění grafické karty trvat déle než samotn
 
 ## Sestavení a kontrola
 
-V kořenové složce repozitáře spusť v PowerShellu následující příkazy.
+Zdrojová verze obsahuje opravy po vydání v1.1.0. Soubor nebo podsložka uvnitř druhého vstupu se při porovnávání přes `--against` zařadí na správnou stranu v obou pořadích. U stažené verze a pluginu z v1.1.0 zadávej vnořenou cestu vždy **jako první**. Zdrojová verze také používá kratší názvy dočasných souborů při zápisu mezipaměti do dlouhých cest.
+
+V kořenové složce repozitáře spusť v PowerShellu následující příkazy. Výsledný program najdeš v `bin\KodCUDA.exe`.
 
 ~~~powershell
 .\build.ps1
@@ -85,6 +89,8 @@ V kořenové složce repozitáře spusť v PowerShellu následující příkazy.
 ~~~
 
 Máš-li podporovanou grafiku, přidej k testům přepínač `-Cuda` pro kontrolu shody obou výpočtů. Pro zopakování většího měření na nabíječce spusť `.\fixture.ps1 -Path .\vzorky` s novou cestou a poté `.\bench.ps1 -Path .\vzorky`.
+
+[Kontroly pro Windows](.github/workflows/windows.yml) při pull requestu a zápisu do `main` sestaví program, spustí testy CPU a mezipaměti, porovnají verzi programu s verzí pluginu a vyzkoušejí spuštění pluginu ze zdrojů. Kontrola GPU vyžaduje samostatný běh na zařízení s grafikou NVIDIA.
 
 ## Autor a licence
 

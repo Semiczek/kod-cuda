@@ -23,6 +23,8 @@ The plugin includes [reviewable source code](plugins/kod-cuda/skills/kod-cuda/sc
 
 Download the [Windows ZIP](https://github.com/Semiczek/kod-cuda/releases/download/v1.1.0/KodCUDA-1.1.0-windows-x64.zip), extract it, and open PowerShell in its directory. The unsigned executable requires Windows x64 and .NET Framework 4.8. Replace the example paths with your own source folder or file.
 
+To check the download before extraction, run `Get-FileHash .\KodCUDA-1.1.0-windows-x64.zip -Algorithm SHA256` and compare the hash with the matching line in [SHA256SUMS.txt](https://github.com/Semiczek/kod-cuda/releases/download/v1.1.0/SHA256SUMS.txt). The other line covers the plugin source ZIP.
+
 ~~~powershell
 .\KodCUDA.exe --help --en
 .\KodCUDA.exe C:\Projects\Example\src --top 10
@@ -68,6 +70,10 @@ The measurements illustrate why automatic mode uses the CPU for small inputs. Th
 
 ## Build and test
 
+The working tree includes fixes after v1.1.0. In this build, a file or subfolder nested inside the other input belongs to its own side of `--against`, in either argument order. The published v1.1.0 binaries and pinned plugin still need the nested path **first**. The build also shortens temporary cache filenames on long Windows paths.
+
+Run these commands in PowerShell from the repository root. The CLI is written to `bin\KodCUDA.exe`.
+
 ~~~powershell
 .\build.ps1
 .\test.ps1
@@ -75,6 +81,8 @@ The measurements illustrate why automatic mode uses the CPU for small inputs. Th
 ~~~
 
 With a supported GPU, append `-Cuda` to each test for an additional CPU/GPU check. To reproduce the large benchmark on AC, run `.\fixture.ps1 -Path .\samples` with a new directory, then `.\bench.ps1 -Path .\samples`.
+
+[Windows checks](.github/workflows/windows.yml) build the CLI, run CPU and cache tests, compare CLI and plugin versions and exercise the source plugin on pull requests and pushes to `main`. GPU verification requires a separate run on NVIDIA hardware.
 
 ## Credits and terms
 

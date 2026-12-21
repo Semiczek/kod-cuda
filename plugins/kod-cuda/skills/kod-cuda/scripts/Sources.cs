@@ -40,7 +40,7 @@ namespace KodCUDA {
         public int files, skipped, ignoredDirs, oversizedLines;
         long bytes;
         int entries;
-        public string Read(string path, bool firstInput) {
+        public string Read(string path, bool firstInput, string otherRoot = null) {
             string root = Path.GetFullPath(path);
             if (!File.Exists(root) && !Directory.Exists(root)) throw new ArgumentException(Program.Text("Cesta neexistuje. ", "Path not found. ") + root);
             cache.Begin(root,firstInput);
@@ -49,7 +49,10 @@ namespace KodCUDA {
                 Parse(root, Path.GetFileName(root));
             } else {
                 string prefix = root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-                Walk(new DirectoryInfo(root), prefix, 0);
+                // Reserve a nested second input for its own side of --against.
+                // Otherwise the first traversal consumes every path in it.
+                string exclude = otherRoot == null ? null : Path.GetFullPath(otherRoot).TrimEnd('\\');
+                Walk(new DirectoryInfo(root), prefix, 0, exclude);
             }
             cache.Finish();
             return root;
@@ -61,7 +64,7 @@ namespace KodCUDA {
             return !name.EndsWith(".min.js") && !name.EndsWith(".min.css") &&
                 !name.EndsWith(".g.cs") && !name.EndsWith(".designer.cs") && !name.EndsWith(".d.ts");
         }
-        void Walk(DirectoryInfo dir, string prefix, int depth) {
+        void Walk(DirectoryInfo dir, string prefix, int depth, string exclude) {
             if (depth > 48 || (dir.Attributes & FileAttributes.ReparsePoint) != 0) { ignoredDirs++; return; }
             FileSystemInfo[] list;
             try { list = dir.GetFileSystemInfos(); }
@@ -73,13 +76,14 @@ namespace KodCUDA {
             if (entries > 200000) throw new InvalidOperationException(Program.Text("Příliš mnoho položek. Vyber menší část projektu.", "Too many entries. Select a smaller folder."));
             foreach (var item in list.OrderBy(x => x.Name, StringComparer.Ordinal)) {
                 try {
+                    if (String.Equals(item.FullName, exclude, StringComparison.OrdinalIgnoreCase)) { skipped++; continue; }
                     var child = item as DirectoryInfo;
                     if (child != null) {
                         if (child.Name.StartsWith(".") || Ignore.Contains(child.Name) ||
                             (child.Attributes & (FileAttributes.Hidden | FileAttributes.ReparsePoint)) != 0) {
                             ignoredDirs++; continue;
                         }
-                        Walk(child, prefix, depth + 1);
+                        Walk(child, prefix, depth + 1, exclude);
                     } else if (Extensions.Contains(item.Extension)) {
                         if (Allowed((FileInfo)item)) Parse(item.FullName, item.FullName.Substring(prefix.Length).Replace('\\','/'));
                         else skipped++;

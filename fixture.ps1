@@ -3,6 +3,7 @@ param(
     [ValidateRange(1,80)][int]$Files=48
 )
 $ErrorActionPreference='Stop'
+$Path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
 if (Test-Path -LiteralPath $Path) {throw 'Use a new empty path.'}
 $dir = [System.IO.Directory]::CreateDirectory($Path)
 $random = [Random]::new(7051)

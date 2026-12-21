@@ -267,7 +267,9 @@ namespace KodCUDA {
         }
         public void Finish() {
             if (!Enabled || !writable || (!reindexed && previous.Count == next.Count && next.Keys.All(previous.ContainsKey))) return;
-            string temp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            // Keep the atomic replacement on the same volume without extending
+            // the already long SHA-256 file name beyond the Framework path limit.
+            string temp = Path.Combine(directory,Guid.NewGuid().ToString("N") + ".tmp");
             try {
                 using (var ms = new MemoryStream(storedBytes))
                 using (var w = new BinaryWriter(ms)) {
