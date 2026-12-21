@@ -4,14 +4,19 @@ param(
     [switch]$Cuda
 )
 $ErrorActionPreference = 'Stop'
+$Scratch = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Scratch)
 if (Test-Path -LiteralPath $Scratch) { throw 'Use a new empty path.' }
 $dir = [IO.Directory]::CreateDirectory($Scratch).FullName
 $a = [IO.Directory]::CreateDirectory((Join-Path $dir 'input A')).FullName
 $b = [IO.Directory]::CreateDirectory((Join-Path $dir 'input B')).FullName
-$cache = Join-Path $dir 'cache'
+# Exercise a long TEMP path even on short CI workspaces. The final .kdc
+# fits under MAX_PATH, but appending a GUID to that file name would not.
+$cache = Join-Path $dir ('cache'.PadRight([Math]::Max(5,172 - $dir.Length), 'x'))
 $encoding = [Text.UTF8Encoding]::new($false)
+$script:checks = 0
 function Assert-KodCache([bool]$value, [string]$message) {
     if (!$value) { throw $message }
+    $script:checks++
 }
 function Invoke-KodCache {
     $out = & $Exe @args --json
@@ -86,7 +91,14 @@ try {
         $r = Compare-KodCache 3 0 $a --engine cuda --verify
         Assert-KodCache ($r.verified -and $r.engine -eq 'cuda') 'GPU warm scan'
     }
-    Write-Output 'PASS  Cache reuse, edits, renames, additions, removals, ordering, cross-input, checksum, fallback, options.'
+    # A nested file must remain on the right, even when both roots are cached.
+    # End on a successful command so the negative CLI test above does not
+    # leave its expected exit status with the PowerShell Actions runner.
+    $r = Compare-KodCache 3 0 $a --against $f --min 30
+    Assert-KodCache ($r.pairs -gt 0 -and $r.matches[0].right.file -eq '01.cs') 'Cached folder against its file'
+    $r = Compare-KodCache 2 1 $a
+    Assert-KodCache ($r.files -eq 3) 'Whole root after a nested comparison'
+    Write-Output "PASS  $script:checks checks. Cache reuse, edits, renames, additions, removals, ordering, cross-input, checksum, fallback, options."
 } finally {
     foreach ($file in @($f,$g,$h,$renamed,$z,$locked)) { [IO.File]::Delete($file) }
     foreach ($d in @($a,$b)) { [IO.Directory]::Delete($d,$false) }

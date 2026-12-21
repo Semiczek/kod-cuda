@@ -1,0 +1,45 @@
+name: Windows checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build Windows x64 CLI
+        run: .\build.ps1
+      - name: Check CPU matching and CLI
+        run: .\test.ps1
+      - name: Check cache and recovery
+        run: .\test-cache.ps1
+      - name: Verify the plugin entry point
+        run: |
+          $plugin = '.\plugins\kod-cuda'
+          $manifest = Get-Content -Raw "$plugin\.codex-plugin\plugin.json" | ConvertFrom-Json
+          $version = [System.Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path .\bin\KodCUDA.exe).Path)
+          if ([version]::Parse($version.FileVersion).ToString(3) -ne $manifest.version) {
+            throw 'The CLI and plugin versions differ.'
+          }
+          $scripts = "$plugin\skills\kod-cuda\scripts"
+          $result = & "$scripts\run.ps1" $scripts --engine cpu --no-cache --json | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$result.ok -or $result.engine -ne 'cpu' -or $result.pairs -le 0) {
+            throw 'Plugin scanner did not complete the CPU comparison.'
+          }
